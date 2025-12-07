@@ -4,16 +4,15 @@ import be.ucll.backend2.dto.OmdbResponse;
 import be.ucll.backend2.exception.OmdbException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
-import org.springframework.web.reactive.function.client.WebClient;
+import org.springframework.web.client.RestClient;
 
-import java.time.Duration;
 import java.util.Map;
 
 @Service
 public class OmdbService {
-    private final WebClient omdbClient;
+    private final RestClient omdbClient;
 
-    public OmdbService(WebClient omdbClient) {
+    public OmdbService(RestClient omdbClient) {
         this.omdbClient = omdbClient;
     }
 
@@ -21,15 +20,14 @@ public class OmdbService {
         final ResponseEntity<OmdbResponse> result = omdbClient.get()
                 .uri("/?t={title}&r=json&plot=full&apikey={apikey}", Map.of("title", title))
                 .retrieve()
-                .toEntity(OmdbResponse.class)
-                .block(Duration.ofSeconds(10L));
+                .toEntity(OmdbResponse.class);
 
-        if (result != null && result.hasBody()) {
+        if (result.hasBody()) {
             final var body = result.getBody();
             if (body instanceof OmdbResponse.Movie movie) {
                 return movie;
-            } else if (body instanceof OmdbResponse.Error error) {
-                throw new OmdbException(error.error());
+            } else if (body instanceof OmdbResponse.Error(String error)) {
+                throw new OmdbException(error);
             } else {
                 throw new AssertionError("Unexpected body: " + body);
             }
